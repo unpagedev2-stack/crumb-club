@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Crumb Club — cookies worth the mess</title>
+<link href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Nunito:wght@500;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:#bfe3ff;--card:#fff;--ink:#3a1f14;--pop:#ff5fa2;--sun:#ffd23f}
+@media(prefers-color-scheme:dark){:root{--bg:#24163f;--card:#35245a;--ink:#fff0dc}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 17px/1.5 Nunito,system-ui,sans-serif}
+main,header,footer{max-width:900px;margin:auto;padding:20px}
+h1,h2,h3{font-family:'Bagel Fat One',cursive;font-weight:400;line-height:1.05;margin:.3em 0}
+h1{font-size:clamp(3rem,13vw,6.5rem)}
+header{text-align:center}
+.big{width:160px;height:160px;border:0;background:none;padding:0;cursor:pointer}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:18px}
+article,#box{background:var(--card);border:3px solid var(--ink);border-radius:28px;padding:20px;text-align:center}
+article svg{width:120px;height:120px;transition:transform .4s}
+article:hover svg{transform:rotate(25deg)}
+button.add,#order{font:800 1rem Nunito,sans-serif;background:var(--pop);color:#2b0a18;border:3px solid var(--ink);border-radius:99px;padding:10px 20px;cursor:pointer}
+button:focus-visible{outline:4px solid var(--sun);outline-offset:3px}
+#box{margin-top:32px}
+#box li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:4px 0}
+#box ul{list-style:none;padding:0}
+.q{width:32px;height:32px;border-radius:50%;border:2px solid var(--ink);background:var(--sun);color:#3a1f14;font-weight:800;cursor:pointer}
+#bar{position:fixed;right:16px;bottom:16px;background:var(--sun);color:#3a1f14;border:3px solid #3a1f14;border-radius:99px;padding:10px 18px;font-weight:800;text-decoration:none}
+footer{text-align:center;padding-bottom:90px}
+</style>
+</head>
+<body>
+<header>
+  <h1>Crumb Club</h1>
+  <p>Big, gooey cookies baked in small batches. Go on, poke the cookie.</p>
+  <button class="big" id="big" aria-label="Take a bite of the cookie"></button>
+  <p id="say" aria-live="polite">It looks nervous.</p>
+</header>
+<main>
+  <h2>Pick your troublemakers</h2>
+  <div class="grid" id="shop"></div>
+  <section id="box">
+    <h2>Your cookie box</h2>
+    <ul id="list"></ul>
+    <p id="total" aria-live="polite"></p>
+    <button id="order">Place pretend order</button>
+    <p id="done" aria-live="polite"></p>
+  </section>
+</main>
+<footer>Crumb Club is a demo shop. No payments are taken and no cookies are shipped.</footer>
+<a id="bar" href="#box">Box: 0</a>
+<script>
+const items=[
+['The Classic Chaos','Brown butter and too many chocolate chips.',3.5,'#e0a45c','#4a2412'],
+['Double Trouble','Dark cocoa dough with white chocolate.',4,'#6b3a24','#fff3e0'],
+['Birthday Riot','Sugar cookie loaded with sprinkles.',3.75,'#f7d58b','#ff5fa2'],
+['Matcha Mischief','Green tea dough with white chunks.',4.25,'#a9c96b','#fffbe8'],
+['PB Bandit','Peanut butter with candy pieces. Contains peanuts.',3.75,'#d18a3c','#3d6fd6'],
+['Red Velvet Heist','Red cocoa dough with cream cheese chips.',4,'#b92f3c','#fff']];
+const cookie=(d,c,bites=0)=>{
+const chips=[[35,32],[62,28],[48,52],[28,62],[68,58],[50,74]].map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="6" fill="${c}"/>`).join('');
+const gone=[[88,22],[92,55],[75,85],[42,94]].slice(0,bites).map(p=>`<circle cx="${p[0]}" cy="${p[1]}" r="19" fill="black"/>`).join('');
+const id='m'+d.slice(1)+bites;
+return `<svg viewBox="0 0 100 100" width="100%" height="100%" aria-hidden="true"><mask id="${id}"><rect width="100" height="100" fill="white"/>${gone}</mask><g mask="url(#${id})"><circle cx="50" cy="50" r="46" fill="${d}"/>${chips}</g></svg>`};
+const says=['Hey! Rude.','Okay, that was a big one.','There is barely any left.','You monster. (Delicious, though.)','A fresh one appears.'];
+let bites=0;
+const big=document.getElementById('big');
+const draw=()=>big.innerHTML=cookie('#e0a45c','#4a2412',bites);
+big.onclick=()=>{bites=(bites+1)%5;draw();document.getElementById('say').textContent=says[bites?bites-1:4]};
+draw();
+const $=id=>document.getElementById(id);
+let cart={};
+try{const s=JSON.parse(localStorage.getItem('box'))||{};for(const k in s)if(items[k]&&s[k]>0)cart[k]=s[k]}catch(e){}
+$('shop').innerHTML=items.map((x,i)=>`<article>${cookie(x[3],x[4]).replace(/width="100%" height="100%" /,'')}<h3>${x[0]}</h3><p>${x[1]}</p><p><b>$${x[2].toFixed(2)}</b></p><button class="add" data-i="${i}" data-n="1">Add to box</button></article>`).join('');
+function render(){
+let n=0,t=0;
+$('list').innerHTML=Object.keys(cart).map(i=>{const x=items[i],q=cart[i];n+=q;t+=q*x[2];
+return `<li><span>${x[0]}</span><span><button class="q" data-i="${i}" data-n="-1" aria-label="Remove one">−</button> ${q} <button class="q" data-i="${i}" data-n="1" aria-label="Add one">+</button></span></li>`}).join('')||'<li>Your box is empty. Add a cookie above.</li>';
+$('total').textContent='Total: $'+t.toFixed(2);
+$('bar').textContent='Box: '+n;
+$('order').disabled=!n;
+try{localStorage.setItem('box',JSON.stringify(cart))}catch(e){}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=b.dataset.i;cart[i]=(cart[i]||0)+ +b.dataset.n;if(cart[i]<1)delete cart[i];$('done').textContent='';render()});
+$('order').onclick=()=>{cart={};render();$('done').textContent='Pretend order placed! Your imaginary cookies are in the imaginary oven.'};
+render();
+</script>
+</body>
+</html>
